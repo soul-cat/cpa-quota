@@ -975,3 +975,80 @@ func TestCodexResetSkipsConsumeWhenCreditsListHasNoSelectableEntries(t *testing.
 		t.Fatal("consume should not be called when credits[] has no selectable entries")
 	}
 }
+
+func TestGoogleUltraFetchAndZeroOmission(t *testing.T) {
+	const defaultURL = "https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota"
+	captured := map[string]capturedCall{}
+	ctx := contextForCapture(t, "google-ultra", `{"access_token":"ultra-tok"}`, nil, map[string]fakeResponse{
+		defaultURL: {
+			status: 200,
+			body:   `{"remainingPercentage":62.5,"resetTime":"2026-12-31T23:59:59.500Z"}`,
+		},
+	}, captured)
+	ctx.GoogleUltraClientVersion = "ultra-cli/1.2.3"
+
+	resp, err := (googleUltraProvider{}).Fetch(ctx)
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if resp.Subscription == nil || resp.Subscription.Plan != "Google AI Ultra" {
+		t.Fatalf("subscription = %#v", resp.Subscription)
+	}
+	if len(resp.Groups) != 1 || len(resp.Groups[0].Buckets) != 1 {
+		t.Fatalf("groups = %#v", resp.Groups)
+	}
+	bucket := resp.Groups[0].Buckets[0]
+	if bucket.Window != "monthly" || !near(bucket.RemainingFraction, 0.625) || bucket.ResetTime != "2026-12-31T23:59:59Z" {
+		t.Fatalf("bucket = %#v", bucket)
+	}
+	call := captured[defaultURL]
+	if call.header.Get("Authorization") != "Bearer ultra-tok" ||
+		call.header.Get("User-Agent") != "ultra-cli/1.2.3" ||
+		len(call.header["x-goog-api-client"]) != 1 || call.header["x-goog-api-client"][0] != "ultra-cli/1.2.3" {
+		t.Fatalf("headers = %#v", call.header)
+	}
+
+	// Proto3 omits zero remainingPercentage when resetTime confirms exhaustion.
+	zeroCtx := contextFor(t, "google-ultra", `{"access_token":"ultra-tok"}`, map[string]fakeResponse{
+		defaultURL: {status: 200, body: `{"reset_time":"2027-01-01T00:00:00Z"}`},
+	})
+	zeroResp, err := (googleUltraProvider{}).Fetch(zeroCtx)
+	if err != nil {
+		t.Fatalf("zero fetch: %v", err)
+	}
+	if got := zeroResp.Groups[0].Buckets[0]; got.RemainingFraction != 0 || got.ResetTime != "2027-01-01T00:00:00Z" {
+		t.Fatalf("zero bucket = %#v", got)
+	}
+
+	// Custom base_url ending in /v1beta normalizes to /v1alpha:getUsagePerUserQuota.
+	const customURL = "https://proxy.example/gemini/v1alpha:getUsagePerUserQuota"
+	customCtx := contextForCapture(t, "google_ultra", `{"access_token":"tok"}`, map[string]string{
+		"base_url":          "https://proxy.example/gemini/v1beta/",
+		"header:User-Agent": "attr-ver/2.0",
+	}, map[string]fakeResponse{
+		customURL: {status: 200, body: `{"remaining_percentage":100}`},
+	}, captured)
+	customResp, err := (googleUltraProvider{}).Fetch(customCtx)
+	if err != nil {
+		t.Fatalf("custom fetch: %v", err)
+	}
+	if got := customResp.Groups[0].Buckets[0]; !near(got.RemainingFraction, 1) {
+		t.Fatalf("custom bucket = %#v", got)
+	}
+	if captured[customURL].header.Get("User-Agent") != "attr-ver/2.0" {
+		t.Fatalf("custom UA = %q", captured[customURL].header.Get("User-Agent"))
+	}
+
+	// Empty object is rejected.
+	emptyCtx := contextFor(t, "google-ultra", `{"access_token":"tok"}`, map[string]fakeResponse{
+		defaultURL: {status: 200, body: `{}`},
+	})
+	if _, err := (googleUltraProvider{}).Fetch(emptyCtx); err == nil {
+		t.Fatal("expected error for empty google-ultra response")
+	}
+
+	resetResp, err := (googleUltraProvider{}).Reset(ctx)
+	if err != nil || resetResp.Success {
+		t.Fatalf("reset = %#v, err = %v", resetResp, err)
+	}
+}

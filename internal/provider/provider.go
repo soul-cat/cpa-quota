@@ -16,13 +16,14 @@ import (
 
 // Context carries one credential's request context.
 type Context struct {
-	AuthIndex  string
-	Provider   string
-	Auth       map[string]any
-	Metadata   map[string]any
-	Attributes map[string]string
-	HTTP       *hostapi.Client
-	Now        time.Time
+	AuthIndex                string
+	Provider                 string
+	Auth                     map[string]any
+	Metadata                 map[string]any
+	Attributes               map[string]string
+	GoogleUltraClientVersion string
+	HTTP                     *hostapi.Client
+	Now                      time.Time
 }
 
 // Provider fetches and optionally resets one provider's quota.
@@ -47,7 +48,7 @@ func Get(name string) (Provider, bool) {
 
 // SupportedProviders lists the provider keys this plugin handles.
 func SupportedProviders() []string {
-	return []string{"claude", "codex", "antigravity", "kimi", "kimi-ai", "xai", "devin", "copilot", "meta"}
+	return []string{"claude", "codex", "antigravity", "google-ultra", "kimi", "kimi-ai", "xai", "devin", "copilot", "meta"}
 }
 
 func normalizeProvider(name string) string {
@@ -55,6 +56,8 @@ func normalizeProvider(name string) string {
 	switch name {
 	case "anthropic":
 		return "claude"
+	case "google_ultra", "google-ai-ultra":
+		return "google-ultra"
 	case "kimi.ai":
 		return "kimi-ai"
 	case "x-ai", "grok":
@@ -318,6 +321,8 @@ func providerLabel(name string) string {
 		return "Codex"
 	case "antigravity":
 		return "Antigravity"
+	case "google-ultra":
+		return "Google AI Ultra"
 	case "kimi", "kimi-ai":
 		return "Kimi"
 	case "xai":

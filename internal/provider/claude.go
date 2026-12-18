@@ -21,7 +21,7 @@ const (
 	// claudeUserAgent emulates the Claude Code CLI version CPA targets. Keep it in
 	// sync with CLIProxyAPI's measured baseline (internal/runtime/executor):
 	// Anthropic rejects models newer than the reported client version.
-	claudeUserAgent = "claude-cli/2.1.321 (external, cli)"
+	claudeUserAgent = "claude-cli/2.1.351 (external, cli)"
 )
 
 var (

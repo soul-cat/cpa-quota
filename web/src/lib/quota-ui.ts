@@ -12,6 +12,10 @@ export function providerLabel(provider: string): string {
       return "Codex";
     case "antigravity":
       return "Antigravity";
+    case "google-ultra":
+    case "google_ultra":
+    case "google-ai-ultra":
+      return "Google AI Ultra";
     case "kimi":
     case "kimi-ai":
       return "Kimi";

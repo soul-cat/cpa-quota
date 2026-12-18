@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-CLIProxyAPI（CPA 8.0+）额度插件：实现 v8 `QuotaProvider`，统一查询 Claude、Codex、Antigravity、Kimi、xAI、Devin、Copilot、Meta 的额度与重置窗口，并内置额度看板。
+CLIProxyAPI（CPA 8.0+）额度插件：实现 v8 `QuotaProvider`，统一查询 Claude、Codex、Antigravity、Google AI Ultra、Kimi、xAI、Devin、Copilot、Meta 的额度与重置窗口，并内置额度看板。
 
 ## 项目简介
 
@@ -52,7 +52,7 @@ plugins:
 ### 本地打包
 
 ```bash
-./scripts/package-release.sh 0.6.3
+./scripts/package-release.sh 0.8.0
 ```
 
 产物写入 `release-dist/`，包含平台压缩包与 `checksums.txt`。
@@ -68,6 +68,7 @@ plugins:
 - Claude（含 reset grants；按组织区分 Max 5x、Max 20x 与生效中的 Team 套餐）
 - Codex（含 reset credits；启用 `use_siwc` 时按 SIWC 凭据分区查询）
 - Antigravity
+- Google AI Ultra（月度剩余比例与重置时间；若上游要求客户端版本头，可在插件配置中填写 `google_ultra_client_version`）
 - Kimi / Kimi AI（套餐名称取自官方账号资料；资料查询失败不影响额度显示）
 - xAI
 - Devin

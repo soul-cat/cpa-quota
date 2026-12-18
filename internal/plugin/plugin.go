@@ -3,6 +3,8 @@ package plugin
 import (
 	"encoding/json"
 	"log"
+	"strconv"
+	"strings"
 	"sync"
 
 	"cpa-quota/internal/handler"
@@ -22,9 +24,10 @@ const (
 
 // Instance is the singleton plugin instance.
 type Instance struct {
-	mu          sync.RWMutex
-	htmlContent []byte
-	hostCall    hostapi.Caller
+	mu                       sync.RWMutex
+	htmlContent              []byte
+	hostCall                 hostapi.Caller
+	googleUltraClientVersion string
 }
 
 var (
@@ -56,7 +59,7 @@ func (p *Instance) SetHostCall(call hostapi.Caller) {
 func (p *Instance) HandleCall(method string, payload []byte) ([]byte, error) {
 	switch method {
 	case "plugin.register", "plugin.reconfigure":
-		return p.handleRegister()
+		return p.handleRegister(payload)
 	case "plugin.quiesce", "plugin.shutdown":
 		return okEnvelope(struct{}{})
 	case "quota.identifier":
@@ -97,7 +100,72 @@ type configFieldInfo struct {
 	Description string `json:"Description"`
 }
 
-func (p *Instance) handleRegister() ([]byte, error) {
+type registerRequest struct {
+	ConfigYAML []byte `json:"config_yaml"`
+}
+
+func parseGoogleUltraClientVersion(raw []byte) string {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "{") {
+		var obj map[string]any
+		if json.Unmarshal(raw, &obj) == nil {
+			for _, key := range []string{"google_ultra_client_version", "google-ultra-client-version"} {
+				if value, ok := obj[key].(string); ok {
+					return strings.TrimSpace(value)
+				}
+			}
+		}
+		return ""
+	}
+	for _, line := range strings.Split(trimmed, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, rest, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		if key != "google_ultra_client_version" && key != "google-ultra-client-version" {
+			continue
+		}
+		value := strings.TrimSpace(rest)
+		if value == "" {
+			return ""
+		}
+		if strings.HasPrefix(value, `"`) {
+			if end := strings.LastIndex(value, `"`); end > 0 {
+				if unquoted, err := strconv.Unquote(value[:end+1]); err == nil {
+					return strings.TrimSpace(unquoted)
+				}
+			}
+		}
+		if strings.HasPrefix(value, `'`) {
+			if end := strings.LastIndex(value, `'`); end > 0 {
+				return strings.TrimSpace(strings.ReplaceAll(value[1:end], "''", "'"))
+			}
+		}
+		if idx := strings.Index(value, " #"); idx >= 0 {
+			value = value[:idx]
+		}
+		return strings.TrimSpace(value)
+	}
+	return ""
+}
+
+func (p *Instance) handleRegister(payload []byte) ([]byte, error) {
+	var req registerRequest
+	if len(payload) > 0 {
+		_ = json.Unmarshal(payload, &req)
+	}
+	p.mu.Lock()
+	p.googleUltraClientVersion = parseGoogleUltraClientVersion(req.ConfigYAML)
+	p.mu.Unlock()
+
 	return okEnvelope(registerResponse{
 		SchemaVersion: rpcSchema,
 		Metadata: metadataResponse{
@@ -106,7 +174,13 @@ func (p *Instance) handleRegister() ([]byte, error) {
 			Author:           "tom2almighty",
 			GitHubRepository: "https://github.com/tom2almighty/cpa-quota",
 			Logo:             "https://raw.githubusercontent.com/tom2almighty/cpa-quota/main/assets/logo.svg",
-			ConfigFields:     []configFieldInfo{},
+			ConfigFields: []configFieldInfo{
+				{
+					Name:        "google_ultra_client_version",
+					Type:        "string",
+					Description: "Google AI Ultra client attribution version (sent in User-Agent and x-goog-api-client when querying quota)",
+				},
+			},
 		},
 		Capabilities: map[string]bool{
 			"quota_provider": true,
@@ -133,6 +207,9 @@ func (p *Instance) handleFetch(payload []byte) ([]byte, error) {
 		return errorEnvelope("unsupported_provider", "unsupported provider: "+request.Provider), nil
 	}
 	ctx := provider.NewContext(request.AuthIndex, request.Provider, request.StorageJSON, request.Metadata, request.Attributes, p.client(request.HostCallbackID))
+	p.mu.RLock()
+	ctx.GoogleUltraClientVersion = p.googleUltraClientVersion
+	p.mu.RUnlock()
 	response, err := providerImpl.Fetch(ctx)
 	if err != nil {
 		log.Printf("[%s] fetch %s quota failed: %v", pluginID, request.Provider, err)

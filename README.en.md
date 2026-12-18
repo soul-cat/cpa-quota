@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-CLIProxyAPI (CPA 8.0+) quota plugin: implements the v8 `QuotaProvider` for Claude, Codex, Antigravity, Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard.
+CLIProxyAPI (CPA 8.0+) quota plugin: implements the v8 `QuotaProvider` for Claude, Codex, Antigravity, Google AI Ultra, Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard.
 
 ## Overview
 
@@ -52,7 +52,7 @@ Download the archive for your platform from [Releases](https://github.com/tom2al
 ### Local packaging
 
 ```bash
-./scripts/package-release.sh 0.6.3
+./scripts/package-release.sh 0.8.0
 ```
 
 Artifacts are written to `release-dist/` with platform archives and `checksums.txt`.
@@ -68,6 +68,7 @@ Supported providers:
 - Claude (including reset grants; distinguishes Max 5x, Max 20x and active Team plans by organization)
 - Codex (including reset credits; queries the SIWC credential partition when `use_siwc` is enabled)
 - Antigravity
+- Google AI Ultra (monthly remaining share and reset time; set `google_ultra_client_version` in plugin settings if upstream requires client attribution headers)
 - Kimi / Kimi AI (plan names come from the official account profile; profile failures do not hide quota)
 - xAI
 - Devin

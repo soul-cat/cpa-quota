@@ -78,3 +78,21 @@ func TestUnsupportedProvider(t *testing.T) {
 		t.Fatalf("envelope = %#v", envelope)
 	}
 }
+
+func TestParseGoogleUltraClientVersion(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want string
+	}{
+		{"google_ultra_client_version: app/1.2.3\n", "app/1.2.3"},
+		{"google-ultra-client-version: \"app/2.0.0\" # comment\n", "app/2.0.0"},
+		{"google_ultra_client_version: 'app/3.0.0'\n", "app/3.0.0"},
+		{`{"google_ultra_client_version":"app/4.0.0"}`, "app/4.0.0"},
+		{"enabled: true\n", ""},
+	}
+	for _, tc := range cases {
+		if got := parseGoogleUltraClientVersion([]byte(tc.raw)); got != tc.want {
+			t.Errorf("parseGoogleUltraClientVersion(%q) = %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}
