@@ -1,16 +1,16 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "plugins": [
     {
       "id": "cpa-quota",
       "name": "CPA Quota",
-      "description": "CLIProxyAPI quota monitor: implements the v8 QuotaProvider for Claude, Codex, Antigravity, GLM (Zhipu Coding Plan), Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard.",
+      "description": "CLIProxyAPI quota monitor: implements the v8 QuotaProvider for Claude, Codex, Antigravity, GLM (Zhipu Coding Plan), OpenCode Go, Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard.",
       "locales": {
         "zh-CN": {
-          "description": "CPA 额度监控：实现 v8 QuotaProvider，统一查询 Claude、Codex、Antigravity、GLM / 智谱 Coding Plan、Kimi、xAI、Devin、Copilot、Meta 的额度与重置窗口，并内置额度看板。"
+          "description": "CPA 额度监控：实现 v8 QuotaProvider，统一查询 Claude、Codex、Antigravity、GLM / 智谱 Coding Plan、OpenCode Go、Kimi、xAI、Devin、Copilot、Meta 的额度与重置窗口，并内置额度看板。"
         },
         "en": {
-          "description": "CLIProxyAPI quota monitor: implements the v8 QuotaProvider for Claude, Codex, Antigravity, GLM (Zhipu Coding Plan), Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard."
+          "description": "CLIProxyAPI quota monitor: implements the v8 QuotaProvider for Claude, Codex, Antigravity, GLM (Zhipu Coding Plan), OpenCode Go, Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard."
         }
       },
       "author": "tom2almighty",
@@ -24,8 +24,22 @@
         "Claude",
         "Codex",
         "Antigravity",
-        "GLM"
-      ]
+        "GLM",
+        "OpenCode Go"
+      ],
+      "version": "0.9.0",
+      "install": {
+        "type": "direct",
+        "artifacts": [
+          {
+            "goos": "linux",
+            "goarch": "amd64",
+            "url": "https://raw.githubusercontent.com/soul-cat/cpa-quota/main/plugin-store/cpa-quota_0.9.0_linux_amd64.zip",
+            "sha256": "91472176d4ae4833b9cf7213daa9c043ff2ecd6351a26afbd61553cb44248b99",
+            "size": 6368274
+          }
+        ]
+      }
     }
   ]
 }
