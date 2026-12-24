@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-CLIProxyAPI (CPA 8.0+) quota plugin: implements the v8 `QuotaProvider` for Claude, Codex, Antigravity, Google AI Ultra, Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard.
+CLIProxyAPI (CPA 8.0+) quota plugin: implements the v8 `QuotaProvider` for Claude, Codex, Antigravity, Google AI Ultra, GLM (Zhipu Coding Plan), Kimi, xAI, Devin, Copilot and Meta, with normalized quota windows and an embedded dashboard.
 
 ## Overview
 
@@ -74,6 +74,7 @@ Supported providers:
 - Devin
 - GitHub Copilot (queries `premium_interactions` remaining share, counts and monthly reset date)
 - Meta
+- GLM / Zhipu Coding Plan (5-hour, weekly and monthly MCP call limits; add a quota-only credential such as `{"type":"zhipu","api_key":"...","label":"GLM Coding Plan"}`; supports `bigmodel.cn` / `open.bigmodel.cn`)
 
 ### Docker
 
