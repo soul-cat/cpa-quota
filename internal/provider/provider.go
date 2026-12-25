@@ -48,7 +48,7 @@ func Get(name string) (Provider, bool) {
 
 // SupportedProviders lists the provider keys this plugin handles.
 func SupportedProviders() []string {
-	return []string{"claude", "codex", "antigravity", "google-ultra", "kimi", "kimi-ai", "xai", "devin", "copilot", "meta", "zhipu", "glm", "opencode-go"}
+	return []string{"claude", "codex", "antigravity", "google-ultra", "kimi", "kimi-ai", "xai", "devin", "copilot", "meta", "zhipu", "glm", "opencode-go", "ollama-cloud", "ollama"}
 }
 
 func normalizeProvider(name string) string {
@@ -339,6 +339,8 @@ func providerLabel(name string) string {
 		return "GLM"
 	case "opencode-go":
 		return "OpenCode Go"
+	case "ollama-cloud", "ollama":
+		return "Ollama Cloud"
 	default:
 		return name
 	}
